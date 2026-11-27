@@ -19,7 +19,7 @@ class PetData {
     private String name;
     private double foodWeightPerServing;
     private int servingsPerDay;
-    private String foodName;
+    private List<String> foodNames;
     private String animal;
     private double animalWeight;
     private int age;
@@ -47,14 +47,6 @@ class PetData {
 
     public void setServingsPerDay(int servingsPerDay) {
         this.servingsPerDay = servingsPerDay;
-    }
-
-    public String getFoodName() {
-        return foodName;
-    }
-
-    public void setFoodName(String foodName) {
-        this.foodName = foodName;
     }
 
     public String getAnimal() {
@@ -95,6 +87,14 @@ class PetData {
 
     public void setUserId(long userId) {
         this.userId = userId;
+    }
+
+    public List<String> getFoodNames() {
+        return foodNames;
+    }
+
+    public void setFoodNames(List<String> foodNames) {
+        this.foodNames = foodNames;
     }
 }
 

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Repository;
 public interface PetFoodRepository extends JpaRepository<PetFood, Long> {
     // Filters down by the associated user's ID AND applies a case-insensitive partial match on the brand
     List<PetFood> findByUserIdAndFoodNameContainingIgnoreCase(long userId, String foodName);
+    List<PetFood> findByUserIdAndFoodNameIn(Long userId, List<String> foodNames);
 
 
 
