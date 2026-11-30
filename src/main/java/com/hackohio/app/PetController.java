@@ -1,6 +1,7 @@
 package com.hackohio.app;
 
 import java.util.List;
+import java.util.ArrayList;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -102,27 +104,60 @@ class PetData {
 @RequestMapping("/api/v1/users/{userId}/pets")
 public class PetController {
 
+    private final PetFoodRepository petFoodRepository;
     private final PetRepository petRepository;
     private final UserRepository userRepository;
 
     // Inject the repository via constructor
-    public PetController(PetRepository petRepository, UserRepository userRepository) {
+    public PetController(PetRepository petRepository, UserRepository userRepository, PetFoodRepository petFoodRepository) {
         this.petRepository = petRepository;
         this.userRepository = userRepository;
+        this.petFoodRepository = petFoodRepository;
+    }
+
+    private List<PetFood> resolveFoods(Long userId, List<String> foodNames) {
+        if(foodNames == null || foodNames.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return petFoodRepository.findByUserIdAndFoodNameIn(userId, foodNames);
+    }
+
+    private Pet findOwnedPet(Long userId, Long petId) {
+        return petRepository.findById(petId)
+                .filter(p -> p.getUser().getId().equals(userId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet not found"));
     }
 
     @PostMapping
-    public ResponseEntity<String> addPet(@PathVariable Long userId, @RequestBody PetData newPet) {
+    public ResponseEntity<Pet> addPet(@PathVariable Long userId, @RequestBody PetData newPet) {
         User user = userRepository.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         
         Pet createdPet = new Pet(newPet.getName(), newPet.getFoodWeightPerServing(), 
         newPet.getServingsPerDay(), newPet.getAnimal(), newPet.getAnimalWeight(), newPet.getAge(), newPet.getTargetWeight());
 
         createdPet.setUser(user);
+        createdPet.setFoodTypes(resolveFoods(userId, newPet.getFoodNames()));
 
-        petRepository.save(createdPet);
+        Pet savedPet = petRepository.save(createdPet);
 
-        return ResponseEntity.ok("Pet added successfully.");
+        return ResponseEntity.ok(savedPet);
+    }
+
+    @PutMapping("/{petId}")
+    @Transactional
+    public ResponseEntity<Pet> updatePet(@PathVariable Long userId, @PathVariable Long petId, @RequestBody PetData updatedPet) {
+        Pet pet = findOwnedPet(userId, petId);
+
+        pet.setName(updatedPet.getName());
+        pet.setFoodWeightPerServing(updatedPet.getFoodWeightPerServing());
+        pet.setServingsPerDay(updatedPet.getServingsPerDay());
+        pet.setAnimal(updatedPet.getAnimal());
+        pet.setAnimalWeight(updatedPet.getAnimalWeight());
+        pet.setAge(updatedPet.getAge());
+        pet.setTargetWeight(updatedPet.getTargetWeight());
+        pet.setFoodTypes(resolveFoods(userId, updatedPet.getFoodNames()));
+
+        return ResponseEntity.ok(petRepository.save(pet));
     }
 
     @GetMapping
